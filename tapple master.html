@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Tapple Master</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { --neon-color: #ff00ff; --bg-color: #0d0d0d; }
+        body { background: var(--bg-color); color: white; font-family: 'Poppins', sans-serif; margin: 0; display: flex; height: 100vh; overflow: hidden; }
+
+        #home-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 1000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; border: 5px solid var(--neon-color);
+        }
+
+        #neon-title {
+            font-size: 120px; color: #fff; text-transform: uppercase;
+            text-shadow: 0 0 5px #fff, 0 0 10px var(--neon-color), 0 0 20px var(--neon-color);
+            animation: pulse 1.5s infinite alternate, float 3s ease-in-out infinite;
+        }
+
+        #teacher-name { font-size: 24px; color: var(--neon-color); margin-bottom: 30px; letter-spacing: 2px; }
+
+        @keyframes pulse {
+            from { text-shadow: 0 0 5px #fff, 0 0 10px var(--neon-color), 0 0 20px var(--neon-color); }
+            to { text-shadow: 0 0 8px #fff, 0 0 15px var(--neon-color), 0 0 30px var(--neon-color); }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .glow-button {
+            padding: 15px 40px; font-size: 24px; cursor: pointer;
+            background: #1a1a1a; color: white; border: 2px solid var(--neon-color);
+            border-radius: 10px; box-shadow: 0 0 10px var(--neon-color);
+            transition: 0.3s; margin: 10px;
+        }
+        .glow-button:hover { background: var(--neon-color); }
+
+        #widget-container { 
+            width: 80px; display: flex; flex-direction: column; align-items: center; 
+            gap: 10px; padding: 10px 0; border-right: 2px solid var(--neon-color);
+        }
+        
+        .widget { 
+            width: 50px; height: 50px; border: 2px solid var(--neon-color); 
+            display: flex; align-items: center; justify-content: center; 
+            cursor: pointer; background: #1a1a1a; font-size: 20px; border-radius: 8px;
+            box-shadow: 0 0 5px var(--neon-color);
+        }
+        .widget:hover { background: var(--neon-color); color: white; }
+
+        #settings-panel, #shuffle-panel { 
+            display: none; position: absolute; left: 90px; top: 20px; 
+            background: #1a1a1a; padding: 20px; border-radius: 10px; border: 1px solid var(--neon-color);
+            z-index: 100; width: 350px; max-height: 90vh; overflow-y: auto;
+        }
+
+        .close-btn { float: right; cursor: pointer; font-size: 20px; color: var(--neon-color); }
+
+        #deck-card {
+            min-width: 200px; min-height: 100px; border: 2px solid var(--neon-color);
+            display: flex; align-items: center; justify-content: center;
+            background: #1a1a1a; cursor: pointer; text-align: center; padding: 15px;
+            box-shadow: 0 0 10px var(--neon-color); font-size: 24px;
+        }
+        
+        .shuffle-effect { animation: spin 0.5s linear infinite; }
+        @keyframes spin { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(360deg); } }
+
+        #game-area { flex-grow: 1; padding: 40px; text-align: center; }
+        #game-grid { 
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); 
+            gap: 15px; max-width: 900px; margin: 20px auto; 
+        }
+        
+        .letter-box {
+            aspect-ratio: 1 / 1; width: 100%; border: 2px solid var(--neon-color); cursor: pointer;
+            box-shadow: 0 0 10px var(--neon-color);
+            display: flex; align-items: center; justify-content: center; font-size: 32px;
+            transition: opacity 0.4s ease, transform 0.2s;
+        }
+        .letter-box:hover { transform: scale(1.05); }
+        .hidden { opacity: 0; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <audio id="click-sfx"><source src="click.mp3" type="audio/mpeg"></audio>
+    <audio id="bg-music" loop><source src="gamesound.mp3" type="audio/mpeg"></audio>
+    <audio id="shuffle-sfx"><source src="shuffle.mp3" type="audio/mpeg"></audio>
+    <audio id="timestop-sfx"><source src="timestop.mp3" type="audio/mpeg"></audio>
+
+    <div id="home-screen">
+        <h1 id="neon-title">TAPPLE MASTER</h1>
+        <div id="teacher-name">by Teacher Riza</div>
+        <button class="glow-button" onclick="playClick(); document.getElementById('home-screen').style.display='none'">START</button>
+        <div id="home-widgets" style="display: flex; gap: 15px; margin-top: 20px;">
+            <button class="widget" onclick="playClick(); toggleMusic()">🎵</button>
+            <button class="widget" onclick="playClick(); toggleSound()">🔊</button>
+        </div>
+    </div>
+
+    <div id="widget-container">
+        <div class="widget" onclick="playClick(); document.getElementById('home-screen').style.display='flex'">🏠</div>
+        <div class="widget" onclick="playClick(); togglePanel('settings-panel')">⚙️</div>
+        <div class="widget" onclick="playClick(); togglePanel('shuffle-panel')">🔀</div>
+        <div class="widget" onclick="playClick(); setupGame()">🔄</div>
+        <div class="widget" onclick="playClick(); toggleMusic()">🎵</div>
+        <div class="widget" onclick="playClick(); toggleSound()">🔊</div>
+        <div class="widget" onclick="playClick(); startTimer()" style="background: var(--neon-color);">GO</div>
+    </div>
+
+    <div id="settings-panel">
+        <span class="close-btn" onclick="document.getElementById('settings-panel').style.display='none'">✖</span>
+        <h3>SETTINGS & DATA</h3>
+        <label>Timer (m): <input type="number" id="timer-input" value="0.5" step="0.1"></label><br><br>
+        <label>Shuffle Dur (s): <input type="number" id="shuffle-duration" value="2.0" step="0.1"></label><br><br>
+        <label>Category Size (px): <input type="number" id="cat-font" value="24" onchange="applyStyles()"></label><br><br>
+        <label>Alphabet Size (px): <input type="number" id="alpha-font" value="32" onchange="applyStyles()"></label><br><br>
+        <textarea id="cat-list" style="width:90%; height:80px; background:#0d0d0d; color:white; border: 1px solid var(--neon-color);">Food, Animals, Drinks, Countries, Fruits, Vegetables, School Things, Colors, Hobbies, Weather, Sports, Jobs, Community Places, Transportation, Clothes, Feelings</textarea><br><br>
+        <button onclick="playClick(); exportSettings()">EXPORT DATA</button>
+        <input type="file" id="import-file" style="display:none" onchange="importSettings(event)">
+        <button onclick="document.getElementById('import-file').click()">IMPORT DATA</button>
+        
+        <hr style="border: 0; border-top: 1px solid var(--neon-color); margin: 20px 0;">
+        <h3>SOUND UPLOAD</h3>
+        <label>Click SFX:</label> <input type="file" onchange="uploadAudio(event, 'click-sfx', 'click-progress')"><progress id="click-progress" value="0" max="100" style="width: 100%;"></progress><br>
+        <label>Shuffle SFX:</label> <input type="file" onchange="uploadAudio(event, 'shuffle-sfx', 'shuffle-progress')"><progress id="shuffle-progress" value="0" max="100" style="width: 100%;"></progress><br>
+        <label>Music:</label> <input type="file" onchange="uploadAudio(event, 'bg-music', 'music-progress')"><progress id="music-progress" value="0" max="100" style="width: 100%;"></progress><br>
+        <label>TimeStop SFX:</label> <input type="file" onchange="uploadAudio(event, 'timestop-sfx', 'timestop-progress')"><progress id="timestop-progress" value="0" max="100" style="width: 100%;"></progress><br><br>
+        <button onclick="playClick(); saveAllSettings()">SAVE SETTINGS</button>
+    </div>
+
+    <div id="shuffle-panel">
+        <span class="close-btn" onclick="document.getElementById('shuffle-panel').style.display='none'">✖</span>
+        <div id="deck-card" onclick="playClick(); playShuffle()">
+            <span id="category-text">CLICK TO SHUFFLE</span>
+        </div>
+    </div>
+
+    <div id="game-area">
+        <h1 id="timer-display" style="color: var(--neon-color);">TAPPLE MASTER</h1>
+        <div id="game-grid"></div>
+    </div>
+
+    <script>
+        let countdown;
+        function playClick() { document.getElementById('click-sfx').currentTime = 0; document.getElementById('click-sfx').play().catch(e => {}); }
+
+        function applyStyles() {
+            document.getElementById('category-text').style.fontSize = document.getElementById('cat-font').value + 'px';
+            document.querySelectorAll('.letter-box').forEach(el => el.style.fontSize = document.getElementById('alpha-font').value + 'px');
+        }
+
+        function uploadAudio(event, audioId, progressId) {
+            const file = event.target.files[0];
+            const progressBar = document.getElementById(progressId);
+            if (file) {
+                let progress = 0; progressBar.value = 0;
+                const interval = setInterval(() => {
+                    progress += 20; progressBar.value = progress;
+                    if (progress >= 100) { clearInterval(interval); document.getElementById(audioId).src = URL.createObjectURL(file); }
+                }, 200);
+            }
+        }
+
+        function playShuffle() {
+            let sfx = document.getElementById('shuffle-sfx');
+            let card = document.getElementById('deck-card');
+            let categoryElement = document.getElementById('category-text');
+            sfx.currentTime = 0; sfx.play();
+            card.classList.add('shuffle-effect');
+            let duration = parseFloat(document.getElementById('shuffle-duration').value);
+            setTimeout(() => { 
+                let list = document.getElementById('cat-list').value.split(',').map(s => s.trim());
+                let selected = list[Math.floor(Math.random() * list.length)];
+                categoryElement.innerText = selected.toUpperCase();
+                card.classList.remove('shuffle-effect');
+            }, duration * 1000);
+        }
+
+        function exportSettings() {
+            const data = { timer: document.getElementById('timer-input').value, cats: document.getElementById('cat-list').value, sd: document.getElementById('shuffle-duration').value, cf: document.getElementById('cat-font').value, af: document.getElementById('alpha-font').value };
+            const blob = new Blob([JSON.stringify(data)], {type: 'application/json'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tapple_settings.json'; a.click();
+        }
+
+        function importSettings(event) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = JSON.parse(e.target.result);
+                document.getElementById('timer-input').value = data.timer;
+                document.getElementById('cat-list').value = data.cats;
+                document.getElementById('shuffle-duration').value = data.sd;
+                document.getElementById('cat-font').value = data.cf;
+                document.getElementById('alpha-font').value = data.af;
+                applyStyles(); alert("Settings imported!");
+            };
+            reader.readAsText(event.target.files[0]);
+        }
+
+        function toggleMusic() { let m = document.getElementById('bg-music'); m.paused ? m.play() : m.pause(); }
+        function toggleSound() { document.getElementById('click-sfx').muted = !document.getElementById('click-sfx').muted; }
+        function togglePanel(id) {
+            let panel = document.getElementById(id);
+            if (panel.style.display === 'block') { panel.style.display = 'none'; } 
+            else { document.querySelectorAll('#settings-panel, #shuffle-panel').forEach(p => p.style.display = 'none'); panel.style.display = 'block'; }
+        }
+        function saveAllSettings() { applyStyles(); alert("Settings saved locally!"); document.getElementById('settings-panel').style.display = 'none'; }
+        
+        function setupGame() {
+            const grid = document.getElementById('game-grid'); grid.innerHTML = '';
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(char => {
+                let div = document.createElement('div'); div.className = 'letter-box'; div.innerText = char;
+                div.style.fontSize = document.getElementById('alpha-font').value + 'px';
+                div.onclick = function() { playClick(); this.classList.add('hidden'); };
+                grid.appendChild(div);
+            });
+        }
+
+        function startTimer() {
+            clearInterval(countdown);
+            let totalSeconds = Math.floor(parseFloat(document.getElementById('timer-input').value) * 60);
+            const display = document.getElementById('timer-display');
+            
+            countdown = setInterval(() => {
+                totalSeconds--;
+                let m = Math.floor(totalSeconds / 60);
+                let s = totalSeconds % 60;
+                let formattedTime = `${m}:${s < 10 ? '0' + s : s}`;
+                
+                display.innerText = totalSeconds >= 0 ? `Time: ${formattedTime}` : "GAME OVER";
+                
+                if (totalSeconds <= 0) { 
+                    clearInterval(countdown); 
+                    document.getElementById('timestop-sfx').play().catch(e => {}); 
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
